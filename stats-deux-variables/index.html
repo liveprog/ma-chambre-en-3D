@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stats à deux variables</title>
+<meta name="description" content="Outil d'entraînement aux statistiques à deux variables : nuage de points, point moyen, droite d'ajustement (Mayer ou moindres carrés), corrélation, prévisions et exercices corrigés.">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1b2233;--mut:#5a6478;--line:#dfe4ee;--acc:#2563eb;--acc2:#7c3aed;--ok:#16a34a;--bad:#dc2626;--warn:#f59e0b;
+ padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+header{background:linear-gradient(120deg,#2563eb,#7c3aed);color:#fff;padding:14px 18px}
+header h1{margin:0;font-size:21px}
+header p{margin:2px 0 0;font-size:13px;opacity:.9}
+nav{display:flex;gap:6px;padding:10px 12px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+nav button{flex:1;padding:12px 6px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:15px;font-weight:700;color:var(--mut)}
+nav button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{max-width:1100px;margin:0 auto;padding:12px}
+.grid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:12px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:16px}
+table.in{border-collapse:collapse;width:100%}
+table.in th{font-size:13px;color:var(--mut);text-align:center;padding:2px}
+table.in td{padding:3px}
+table.in input{width:100%;font-size:17px;padding:9px 8px;border:1px solid var(--line);border-radius:9px;text-align:center;background:#fbfcfe}
+table.in input:focus{outline:2px solid var(--acc);background:#fff}
+.btn{display:inline-block;padding:11px 14px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:15px;font-weight:700;color:var(--ink);margin:3px 4px 3px 0}
+.btn.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.g{background:var(--ok);color:#fff;border-color:var(--ok)}
+.btn.d{color:var(--bad)}
+.seg{display:flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;margin:4px 0 8px}
+.seg button{flex:1;padding:10px 4px;background:#fff;border:0;font-size:14px;font-weight:700;color:var(--mut);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc2);color:#fff}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px}
+.kv div{background:#f4f7fd;border-radius:10px;padding:8px 10px}
+.kv b{display:block;font-size:20px;color:var(--acc)}
+.kv span{font-size:12px;color:var(--mut)}
+.steps{font-size:14px;background:#fbfcfe;border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;overflow-x:auto}
+.steps p{margin:3px 0}
+svg.plot{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:12px;touch-action:manipulation;display:block}
+.post{background:#fff0a6;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px}
+.trap{background:#fdeaea;border-left:5px solid var(--bad);border-radius:6px;padding:8px 10px;margin:8px 0;font-size:14px}
+.q{border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:#fff}
+.q.done{border-color:var(--ok);background:#f0fbf4}
+.q.wrong{border-color:var(--bad)}
+.q h3{margin:0 0 6px;font-size:15px}
+.q input{font-size:17px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;width:120px;text-align:center}
+.q .msg{font-size:14px;margin-top:6px}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+.muted{color:var(--mut);font-size:13px}
+.formula{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f4f7fd;border-radius:8px;padding:6px 9px;margin:5px 0;font-size:14px;overflow-x:auto}
+.hidden{display:none}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row input{font-size:17px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;width:110px;text-align:center}
+</style>
+</head>
+<body>
+<header><h1>Stats à deux variables</h1><p>Nuage de points · point moyen · droite d'ajustement · prévisions</p></header>
+<nav>
+ <button data-t="calc" class="on">Calculer</button>
+ <button data-t="exo">Exercice</button>
+ <button data-t="memo">Rappels</button>
+</nav>
+<main>
+
+<section id="t-calc">
+ <div class="grid">
+  <div>
+   <div class="card">
+    <h2>Ma série</h2>
+    <table class="in" id="tbl"><thead><tr><th></th><th>x</th><th>y</th><th></th></tr></thead><tbody></tbody></table>
+    <button class="btn" id="add">+ Ligne</button>
+    <button class="btn" id="ex">Exemple</button>
+    <button class="btn d" id="clr">Tout effacer</button>
+    <p class="muted">Tu peux écrire 3,5 ou 3.5.</p>
+   </div>
+   <div class="card">
+    <h2>Droite d'ajustement</h2>
+    <div class="seg" id="meth">
+     <button data-m="none">Aucune</button>
+     <button data-m="mayer" class="on">Mayer</button>
+     <button data-m="mc">Moindres carrés</button>
+    </div>
+    <p class="muted" id="methnote"></p>
+   </div>
+   <div class="card">
+    <h2>Prévision</h2>
+    <div class="row"><span>x =</span><input id="px" inputmode="decimal" placeholder="ex : 10"><span>donne y ≈</span><b id="py">–</b></div>
+    <div class="row" style="margin-top:8px"><span>y =</span><input id="qy" inputmode="decimal" placeholder="ex : 50"><span>donne x ≈</span><b id="qx">–</b></div>
+   </div>
+  </div>
+  <div>
+   <div class="card"><h2>Nuage de points</h2><div id="plot1"></div></div>
+   <div class="card"><h2>Résultats</h2><div id="res"></div></div>
+  </div>
+ </div>
+</section>
+
+<section id="t-exo" class="hidden">
+ <div class="card">
+  <h2>Exercice généré au hasard</h2>
+  <div class="seg" id="emeth">
+   <button data-m="mayer" class="on">Droite de Mayer</button>
+   <button data-m="mc">Moindres carrés</button>
+  </div>
+  <button class="btn p" id="newex">Nouvel exercice</button>
+  <span class="muted">Arrondis tes réponses à 2 décimales.</span>
+ </div>
+ <div class="grid">
+  <div>
+   <div class="card"><h2>Série</h2><div id="exdata"></div></div>
+   <div id="exq"></div>
+  </div>
+  <div>
+   <div class="card"><h2>Graphique</h2><div id="plot2"></div><p class="muted" id="plot2hint"></p></div>
+  </div>
+ </div>
+</section>
+
+<section id="t-memo" class="hidden">
+ <div class="card">
+  <h2>Les formules du chapitre</h2>
+  <p><b>Série statistique à deux variables :</b> pour chaque individu on a un couple (xᵢ ; yᵢ). Le nuage de points = les points Mᵢ(xᵢ ; yᵢ).</p>
+  <div class="formula">moyenne de x : x̄ = (x₁ + x₂ + … + xₙ) / n</div>
+  <div class="formula">moyenne de y : ȳ = (y₁ + y₂ + … + yₙ) / n</div>
+  <div class="post"><b>Point moyen :</b> G(x̄ ; ȳ). La droite d'ajustement passe toujours par G.</div>
+ </div>
+ <div class="card">
+  <h2>Droite de Mayer</h2>
+  <p>1. On range les points par x croissant.<br>2. On les coupe en deux groupes de même taille.<br>3. On calcule le point moyen de chaque groupe : G₁ et G₂.<br>4. La droite (G₁G₂) est la droite de Mayer.</p>
+  <div class="formula">a = (y_G2 − y_G1) / (x_G2 − x_G1)</div>
+  <div class="formula">b = ȳ − a·x̄   (la droite passe par G)</div>
+  <div class="trap"><b>À vérifier avec ton prof :</b> quand n est impair, la convention pour le point du milieu varie. Utilise celle de ton cours.</div>
+ </div>
+ <div class="card">
+  <h2>Moindres carrés (régression linéaire)</h2>
+  <div class="formula">cov(x, y) = (1/n)·Σ xᵢyᵢ − x̄·ȳ</div>
+  <div class="formula">V(x) = (1/n)·Σ xᵢ² − x̄²</div>
+  <div class="formula">a = cov(x, y) / V(x)      b = ȳ − a·x̄</div>
+  <div class="formula">r = cov(x, y) / (σx · σy)     avec σ = √V</div>
+  <p><b>Lire r :</b> r proche de 1 ou de −1 = bon ajustement linéaire. r proche de 0 = pas de lien linéaire. r > 0 : x et y varient dans le même sens.</p>
+ </div>
+ <div class="card">
+  <h2>Prévoir</h2>
+  <p>On remplace x dans y = ax + b pour estimer y. <b>Interpolation</b> : x dans la plage des données (fiable). <b>Extrapolation</b> : x en dehors (à prendre avec prudence).</p>
+  <div class="post">Réflexe de contrôle : le point G doit être sur la droite, et la droite doit passer « au milieu » du nuage.</div>
+ </div>
+</section>
+</main>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const NS="http://www.w3.org/2000/svg";
+const fr=(v,d=2)=>Number.isFinite(v)?(Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toLocaleString('fr-FR',{maximumFractionDigits:d}):"–";
+const num=s=>{const v=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));return Number.isFinite(v)?v:NaN};
+const sum=a=>a.reduce((p,c)=>p+c,0), mean=a=>sum(a)/a.length;
+
+/* ---------- onglets ---------- */
+$$("nav button").forEach(b=>b.onclick=()=>{
+  $$("nav button").forEach(x=>x.classList.toggle("on",x===b));
+  ["calc","exo","memo"].forEach(t=>$("#t-"+t).classList.toggle("hidden",t!==b.dataset.t));
+  if(b.dataset.t==="exo"&&!EX.xs)newExercise();
+});
+
+/* ---------- calculs ---------- */
+function analyse(xs,ys){
+  const n=xs.length, xb=mean(xs), yb=mean(ys);
+  const sxy=sum(xs.map((x,i)=>x*ys[i]))/n-xb*yb;
+  const vx=sum(xs.map(x=>x*x))/n-xb*xb, vy=sum(ys.map(y=>y*y))/n-yb*yb;
+  const a=sxy/vx, b=yb-a*xb, r=sxy/Math.sqrt(vx*vy);
+  return {n,xb,yb,sxy,vx,vy,a,b,r};
+}
+function mayer(xs,ys){
+  const pts=xs.map((x,i)=>({x,y:ys[i]})).sort((p,q)=>p.x-q.x);
+  const n=pts.length, h=Math.ceil(n/2);
+  const g1=pts.slice(0,h), g2=pts.slice(n-h);   // si n impair, le point du milieu est dans les deux groupes
+  const m=g=>({x:mean(g.map(p=>p.x)),y:mean(g.map(p=>p.y))});
+  const G1=m(g1),G2=m(g2), a=(G2.y-G1.y)/(G2.x-G1.x);
+  const xb=mean(xs), yb=mean(ys);
+  return {g1,g2,G1,G2,a,b:yb-a*xb,odd:n%2===1};
+}
+
+/* ---------- graphique SVG ---------- */
+function niceStep(range){const raw=range/6,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<1.5?1:f<3?2:f<7?5:10)*p}
+function drawPlot(host,o){
+  const W=640,H=420,L=48,R=16,T=14,B=34;
+  const xs=o.xs.slice(), ys=o.ys.slice();
+  const extraX=[],extraY=[];
+  (o.pts||[]).forEach(p=>{extraX.push(p.x);extraY.push(p.y)});
+  let x0=Math.min(...xs,...extraX),x1=Math.max(...xs,...extraX),y0=Math.min(...ys,...extraY),y1=Math.max(...ys,...extraY);
+  if(o.start0){x0=Math.min(0,x0);y0=Math.min(0,y0)}
+  if(x1===x0){x1=x0+1}if(y1===y0){y1=y0+1}
+  const px=(x1-x0)*.08,py=(y1-y0)*.1;x0-=px;x1+=px;y0-=py;y1+=py;
+  const X=v=>L+(v-x0)/(x1-x0)*(W-L-R), Y=v=>H-B-(v-y0)/(y1-y0)*(H-T-B);
+  const iX=v=>x0+(v-L)/(W-L-R)*(x1-x0), iY=v=>y0+(H-B-v)/(H-T-B)*(y1-y0);
+  const svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.setAttribute("class","plot");
+  const add=(tag,at,txt)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e};
+  const sx=niceStep(x1-x0),sy=niceStep(y1-y0);
+  for(let v=Math.ceil(x0/sx)*sx;v<=x1;v+=sx){add("line",{x1:X(v),x2:X(v),y1:T,y2:H-B,stroke:"#e8ecf4"});add("text",{x:X(v),y:H-B+16,"text-anchor":"middle","font-size":12,fill:"#5a6478"},fr(v,2))}
+  for(let v=Math.ceil(y0/sy)*sy;v<=y1;v+=sy){add("line",{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:"#e8ecf4"});add("text",{x:L-6,y:Y(v)+4,"text-anchor":"end","font-size":12,fill:"#5a6478"},fr(v,2))}
+  add("line",{x1:L,x2:W-R,y1:H-B,y2:H-B,stroke:"#8a93a6"});add("line",{x1:L,x2:L,y1:T,y2:H-B,stroke:"#8a93a6"});
+  add("text",{x:W-R,y:H-4,"text-anchor":"end","font-size":13,fill:"#1b2233","font-weight":700},"x");
+  add("text",{x:8,y:T+8,"font-size":13,fill:"#1b2233","font-weight":700},"y");
+  if(o.line&&Number.isFinite(o.line.a)){
+    const ya=o.line.a*x0+o.line.b,yb2=o.line.a*x1+o.line.b;
+    const c=document.createElementNS(NS,"clipPath");c.setAttribute("id","clip"+host.id);const r=document.createElementNS(NS,"rect");
+    r.setAttribute("x",L);r.setAttribute("y",T);r.setAttribute("width",W-L-R);r.setAttribute("height",H-T-B);c.appendChild(r);svg.appendChild(c);
+    const l=add("line",{x1:X(x0),y1:Y(ya),x2:X(x1),y2:Y(yb2),stroke:"#2563eb","stroke-width":2.5,"clip-path":`url(#clip${host.id})`});
+  }
+  xs.forEach((x,i)=>add("circle",{cx:X(x),cy:Y(ys[i]),r:5.5,fill:"#1b2233"}));
+  (o.pts||[]).forEach(p=>{
+    add("circle",{cx:X(p.x),cy:Y(p.y),r:7,fill:p.color||"#dc2626",stroke:"#fff","stroke-width":2});
+    if(p.label)add("text",{x:X(p.x)+10,y:Y(p.y)-8,"font-size":14,"font-weight":700,fill:p.color||"#dc2626"},p.label);
+  });
+  host.innerHTML="";host.appendChild(svg);
+  if(o.onTap){
+    svg.style.cursor="crosshair";
+    svg.addEventListener("pointerdown",ev=>{
+      const rc=svg.getBoundingClientRect();
+      const vx=(ev.clientX-rc.left)/rc.width*W, vy=(ev.clientY-rc.top)/rc.height*H;
+      o.onTap(iX(vx),iY(vy),{x0,x1,y0,y1});
+    });
+  }
+}
+
+/* ---------- Calculateur ---------- */
+const S={rows:[["1","12"],["2","15"],["3","17"],["4","22"],["5","24"],["6","29"]],meth:"mayer"};
+function renderTable(){
+  const tb=$("#tbl tbody");tb.innerHTML="";
+  S.rows.forEach((r,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td class="muted">${i+1}</td><td><input inputmode="decimal" value="${r[0]}"></td><td><input inputmode="decimal" value="${r[1]}"></td><td><button class="btn d" style="padding:6px 10px;margin:0">✕</button></td>`;
+    const ins=tr.querySelectorAll("input");
+    ins[0].oninput=()=>{S.rows[i][0]=ins[0].value;compute()};ins[1].oninput=()=>{S.rows[i][1]=ins[1].value;compute()};
+    tr.querySelector("button").onclick=()=>{S.rows.splice(i,1);renderTable();compute()};
+    tb.appendChild(tr);
+  });
+}
+$("#add").onclick=()=>{S.rows.push(["",""]);renderTable();compute()};
+$("#clr").onclick=()=>{S.rows=[["",""],["",""],["",""]];renderTable();compute()};
+$("#ex").onclick=()=>{S.rows=[["1","12"],["2","15"],["3","17"],["4","22"],["5","24"],["6","29"]];renderTable();compute()};
+$$("#meth button").forEach(b=>b.onclick=()=>{S.meth=b.dataset.m;$$("#meth button").forEach(x=>x.classList.toggle("on",x===b));compute()});
+$("#px").oninput=compute;$("#qy").oninput=compute;
+
+function steps(xs,ys,A){
+  const n=xs.length, f=a=>a.map(v=>fr(v,2)).join(" + ");
+  return `<div class="steps">
+  <p><b>x̄</b> = (${f(xs)}) / ${n} = <b>${fr(A.xb)}</b></p>
+  <p><b>ȳ</b> = (${f(ys)}) / ${n} = <b>${fr(A.yb)}</b></p>
+  <p>Point moyen <b>G(${fr(A.xb)} ; ${fr(A.yb)})</b></p></div>`;
+}
+function compute(){
+  const pts=S.rows.map(r=>({x:num(r[0]),y:num(r[1])})).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
+  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+  const res=$("#res");
+  if(xs.length<2){$("#plot1").innerHTML='<p class="muted">Écris au moins 2 points (x et y) pour voir le nuage.</p>';res.innerHTML="";$("#py").textContent=$("#qx").textContent="–";return}
+  const A=analyse(xs,ys);
+  let line=null,extra=[{x:A.xb,y:A.yb,label:"G",color:"#dc2626"}],html="",lineEq=null;
+  html+=`<div class="kv"><div><b>${fr(A.xb)}</b><span>x̄ (moyenne de x)</span></div><div><b>${fr(A.yb)}</b><span>ȳ (moyenne de y)</span></div><div><b>G(${fr(A.xb)} ; ${fr(A.yb)})</b><span>point moyen</span></div></div>`;
+  html+=steps(xs,ys,A);
+  if(S.meth==="mayer"&&xs.length>=4){
+    const M=mayer(xs,ys);line={a:M.a,b:M.b};lineEq=line;
+    extra.push({x:M.G1.x,y:M.G1.y,label:"G₁",color:"#7c3aed"},{x:M.G2.x,y:M.G2.y,label:"G₂",color:"#7c3aed"});
+    html+=`<div class="steps"><p><b>Droite de Mayer</b> (points rangés par x croissant)</p>
+    <p>Groupe 1 : ${M.g1.map(p=>`(${fr(p.x)} ; ${fr(p.y)})`).join(" ")}<br>→ G₁(${fr(M.G1.x)} ; ${fr(M.G1.y)})</p>
+    <p>Groupe 2 : ${M.g2.map(p=>`(${fr(p.x)} ; ${fr(p.y)})`).join(" ")}<br>→ G₂(${fr(M.G2.x)} ; ${fr(M.G2.y)})</p>
+    <p>a = (${fr(M.G2.y)} − ${fr(M.G1.y)}) / (${fr(M.G2.x)} − ${fr(M.G1.x)}) = <b>${fr(M.a)}</b></p>
+    <p>b = ${fr(A.yb)} − ${fr(M.a)} × ${fr(A.xb)} = <b>${fr(M.b)}</b></p>
+    <p>Droite : <b>y = ${fr(M.a)}x ${M.b<0?"−":"+"} ${fr(Math.abs(M.b))}</b></p>
+    ${M.odd?'<p class="muted">n est impair : le point du milieu est mis dans les deux groupes. Adapte à la convention de ton cours.</p>':''}</div>`;
+    $("#methnote").textContent="Mayer : deux groupes, deux points moyens G₁ et G₂, la droite (G₁G₂).";
+  }else if(S.meth==="mc"){
+    line={a:A.a,b:A.b};lineEq=line;
+    html+=`<div class="steps"><p><b>Moindres carrés</b></p>
+    <p>cov(x,y) = ${fr(A.sxy,4)} · V(x) = ${fr(A.vx,4)} · V(y) = ${fr(A.vy,4)}</p>
+    <p>a = cov / V(x) = <b>${fr(A.a)}</b></p>
+    <p>b = ȳ − a·x̄ = ${fr(A.yb)} − ${fr(A.a)} × ${fr(A.xb)} = <b>${fr(A.b)}</b></p>
+    <p>Droite : <b>y = ${fr(A.a)}x ${A.b<0?"−":"+"} ${fr(Math.abs(A.b))}</b></p>
+    <p>Coefficient de corrélation : <b>r = ${fr(A.r,3)}</b> (${Math.abs(A.r)>=0.9?"très bon ajustement linéaire":Math.abs(A.r)>=0.7?"ajustement correct":"ajustement faible"})</p></div>`;
+    $("#methnote").textContent="Moindres carrés : a = cov(x,y) / V(x), b = ȳ − a·x̄, avec r pour juger l'ajustement.";
+  }else{
+    $("#methnote").textContent=S.meth==="mayer"?"Il faut au moins 4 points pour la droite de Mayer.":"Choisis une méthode pour tracer la droite.";
+    html+=`<p class="muted">Coefficient de corrélation : r = ${fr(A.r,3)}</p>`;
+  }
+  res.innerHTML=html;
+  drawPlot($("#plot1"),{xs,ys,line,pts:extra});
+  // prévisions
+  const x=num($("#px").value),y=num($("#qy").value);
+  $("#py").textContent=lineEq&&Number.isFinite(x)?fr(lineEq.a*x+lineEq.b):"–";
+  $("#qx").textContent=lineEq&&Number.isFinite(y)&&lineEq.a!==0?fr((y-lineEq.b)/lineEq.a):"–";
+}
+
+/* ---------- Exercice ---------- */
+const EX={method:"mayer"};
+$$("#emeth button").forEach(b=>b.onclick=()=>{EX.method=b.dataset.m;$$("#emeth button").forEach(x=>x.classList.toggle("on",x===b));newExercise()});
+$("#newex").onclick=newExercise;
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+function newExercise(){
+  const n=rnd(0,1)?6:8, start=rnd(1,3), slope=rnd(2,6), base=rnd(8,30);
+  const xs=Array.from({length:n},(_,i)=>start+i);
+  const ys=xs.map(x=>Math.max(1,Math.round(base+slope*(x-start)+rnd(-3,3))));
+  EX.xs=xs;EX.ys=ys;
+  EX.A=analyse(xs,ys);
+  EX.M=mayer(xs,ys);
+  EX.line=EX.method==="mayer"?{a:EX.M.a,b:EX.M.b}:{a:EX.A.a,b:EX.A.b};
+  EX.x0=xs[n-1]+rnd(2,4);
+  EX.placed=null;EX.done={};
+  renderExercise();
+}
+function renderExercise(){
+  const xs=EX.xs,ys=EX.ys;
+  $("#exdata").innerHTML=`<table class="in"><thead><tr><th>x</th>${xs.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody><tr><td class="muted"><b>y</b></td>${ys.map(y=>`<td style="text-align:center">${y}</td>`).join("")}</tr></tbody></table>`;
+  const A=EX.A,M=EX.M,Ln=EX.line, ex=EX;
+  const qs=[
+    {id:"xb",t:"1. Calcule x̄ (moyenne de x)",ans:A.xb,tol:0.011,cor:()=>`x̄ = (${xs.join(" + ")}) / ${xs.length} = ${fr(A.xb)}`},
+    {id:"yb",t:"2. Calcule ȳ (moyenne de y)",ans:A.yb,tol:0.011,cor:()=>`ȳ = (${ys.join(" + ")}) / ${ys.length} = ${fr(A.yb)}`},
+    {id:"G",t:"3. Place le point moyen G sur le graphique (touche le graphique)",tap:true},
+  ];
+  if(EX.method==="mayer"){
+    qs.push({id:"g1x",t:"4. Mayer : x moyen du groupe 1 (la moitié des points aux plus petits x)",ans:M.G1.x,tol:0.011,cor:()=>`Groupe 1 : x = ${M.g1.map(p=>p.x).join(", ")} → ${fr(M.G1.x)}`});
+    qs.push({id:"g1y",t:"5. Mayer : y moyen du groupe 1",ans:M.G1.y,tol:0.011,cor:()=>`Groupe 1 : y = ${M.g1.map(p=>p.y).join(", ")} → ${fr(M.G1.y)}`});
+    qs.push({id:"g2x",t:"6. Mayer : x moyen du groupe 2",ans:M.G2.x,tol:0.011,cor:()=>`Groupe 2 : x = ${M.g2.map(p=>p.x).join(", ")} → ${fr(M.G2.x)}`});
+    qs.push({id:"g2y",t:"7. Mayer : y moyen du groupe 2",ans:M.G2.y,tol:0.011,cor:()=>`Groupe 2 : y = ${M.g2.map(p=>p.y).join(", ")} → ${fr(M.G2.y)}`});
+    qs.push({id:"a",t:"8. Coefficient directeur a de la droite (G₁G₂)",ans:Ln.a,tol:0.011,cor:()=>`a = (${fr(M.G2.y)} − ${fr(M.G1.y)}) / (${fr(M.G2.x)} − ${fr(M.G1.x)}) = ${fr(Ln.a)}`});
+  }else{
+    qs.push({id:"cov",t:"4. Covariance cov(x, y) (arrondie à 2 décimales)",ans:A.sxy,tol:0.02,cor:()=>`cov = (1/n)Σxy − x̄ȳ = ${fr(A.sxy,3)}`});
+    qs.push({id:"vx",t:"5. Variance V(x) (arrondie à 2 décimales)",ans:A.vx,tol:0.02,cor:()=>`V(x) = (1/n)Σx² − x̄² = ${fr(A.vx,3)}`});
+    qs.push({id:"a",t:"6. Coefficient directeur a = cov / V(x)",ans:Ln.a,tol:0.011,cor:()=>`a = ${fr(A.sxy,3)} / ${fr(A.vx,3)} = ${fr(Ln.a)}`});
+  }
+  qs.push({id:"b",t:`${qs.length+1}. Ordonnée à l'origine b = ȳ − a·x̄`,ans:Ln.b,tol:0.05,cor:()=>`b = ${fr(A.yb)} − ${fr(Ln.a)} × ${fr(A.xb)} = ${fr(Ln.b)}`});
+  qs.push({id:"est",t:`${qs.length+1}. Estime y pour x = ${ex.x0}`,ans:Ln.a*ex.x0+Ln.b,tol:Math.max(0.15,0.015*Math.abs(Ln.a*ex.x0+Ln.b)),cor:()=>`y ≈ ${fr(Ln.a)} × ${ex.x0} + ${fr(Ln.b)} = ${fr(Ln.a*ex.x0+Ln.b)}`});
+  EX.qs=qs;
+  const host=$("#exq");host.innerHTML="";
+  qs.forEach(q=>{
+    const d=document.createElement("div");d.className="q";d.id="q-"+q.id;
+    if(q.tap){
+      d.innerHTML=`<h3>${q.t}</h3><div class="msg muted" id="gmsg">Touche l'endroit où tu penses que G se trouve, puis ajuste en touchant ailleurs.</div><button class="btn p" id="gcheck">Vérifier G</button> <button class="btn" id="gshow">Voir la correction</button>`;
+    }else{
+      d.innerHTML=`<h3>${q.t}</h3><input inputmode="decimal" id="i-${q.id}" placeholder="…"> <button class="btn p">Vérifier</button> <button class="btn">Correction</button><div class="msg" id="m-${q.id}"></div>`;
+      const [bc,bs]=d.querySelectorAll("button");
+      bc.onclick=()=>{const v=num($("#i-"+q.id).value),m=$("#m-"+q.id);
+        if(!Number.isFinite(v)){m.innerHTML='<span class="bad">Écris un nombre.</span>';return}
+        if(Math.abs(v-q.ans)<=q.tol){d.className="q done";m.innerHTML=`<span class="ok">Bravo ! ${fr(q.ans)}</span>`;EX.done[q.id]=true;updGraph()}
+        else{d.className="q wrong";m.innerHTML='<span class="bad">Pas tout à fait. Réessaie ou regarde la correction.</span>'}};
+      bs.onclick=()=>{$("#m-"+q.id).innerHTML=`<div class="steps">${q.cor()}</div>`;EX.done[q.id]=true;updGraph()};
+    }
+    host.appendChild(d);
+  });
+  const gc=$("#gcheck"),gs=$("#gshow");
+  gc.onclick=()=>{
+    const m=$("#gmsg");
+    if(!EX.placed){m.innerHTML='<span class="bad">Touche d\'abord le graphique.</span>';return}
+    const dx=Math.abs(EX.placed.x-A.xb)/EX.range.dx, dy=Math.abs(EX.placed.y-A.yb)/EX.range.dy;
+    if(dx<0.05&&dy<0.07){$("#q-G").className="q done";m.innerHTML=`<span class="ok">Bien placé ! G(${fr(A.xb)} ; ${fr(A.yb)})</span>`;EX.done.G=true;EX.placed=null;updGraph()}
+    else{$("#q-G").className="q wrong";m.innerHTML='<span class="bad">G est ailleurs : calcule d\'abord x̄ et ȳ, puis place le point.</span>'}};
+  gs.onclick=()=>{EX.done.G=true;EX.placed=null;$("#gmsg").innerHTML=`G(${fr(A.xb)} ; ${fr(A.yb)})`;updGraph()};
+  updGraph();
+}
+function updGraph(){
+  const A=EX.A,pts=[];
+  if(EX.done.G)pts.push({x:A.xb,y:A.yb,label:"G",color:"#dc2626"});
+  if(EX.placed)pts.push({x:EX.placed.x,y:EX.placed.y,label:"?",color:"#f59e0b"});
+  if(EX.method==="mayer"&&EX.done.g1x&&EX.done.g1y)pts.push({x:EX.M.G1.x,y:EX.M.G1.y,label:"G₁",color:"#7c3aed"});
+  if(EX.method==="mayer"&&EX.done.g2x&&EX.done.g2y)pts.push({x:EX.M.G2.x,y:EX.M.G2.y,label:"G₂",color:"#7c3aed"});
+  const line=EX.done.b?EX.line:null;
+  const xs=EX.xs,ys=EX.ys;
+  EX.range={dx:Math.max(...xs)-Math.min(...xs)||1,dy:Math.max(...ys)-Math.min(...ys)||1};
+  drawPlot($("#plot2"),{xs,ys,line,pts,start0:false,onTap:(x,y)=>{if(EX.done.G)return;EX.placed={x,y};updGraph();$("#gmsg").innerHTML=`Tu as placé G en (${fr(x)} ; ${fr(y)}). Touche « Vérifier G ».`}});
+  $("#plot2hint").textContent=line?"La droite apparaît quand tu as trouvé b.":"Le graphique se complète au fur et à mesure.";
+}
+
+renderTable();compute();
+</script>
+</body>
+</html>
